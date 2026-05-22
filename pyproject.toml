@@ -1,0 +1,46 @@
+[project]
+name = "wtah"
+version = "0.1.0"
+description = "水处理智能体编排系统 — Water Treatment Agent Harness"
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=0.39.0",
+    "pydantic>=2.0",
+    "typer>=0.9",
+    "rich>=13.0",
+    "pyyaml>=6.0",
+    "python-docx>=1.1",
+    "jinja2>=3.1",
+    "pymupdf>=1.27",
+    "pdfplumber>=0.11",
+    "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "pytest-asyncio>=0.24",
+]
+
+[project.scripts]
+wtah = "wtah.cli.main:app"
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+
+[tool.coverage.run]
+source = ["src/wtah"]
+omit = ["src/wtah/cli/*"]
+
+[tool.coverage.report]
+fail_under = 80

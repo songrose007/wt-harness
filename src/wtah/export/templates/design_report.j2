@@ -1,0 +1,400 @@
+{# WTAH 13章工艺设计方案模板 — 匹配用户历史方案格式 #}
+# {{ project_name }} 污水处理工程 设计方案
+
+**编制单位**：{{ company }}
+**编制日期**：{{ date }}
+**方案版本**：{{ version }}
+
+---
+
+## 第一章  项目概况
+
+### 1.1 项目背景
+{{ background | default('（待补充）') }}
+
+### 1.2 设计规模
+- 设计水量：**{{ flow_rate }} m³/d**
+- 排放标准：**{{ discharge_standard }}**
+- 工程范围：污水处理站界区内的工艺、土建、电气、自控设计
+
+{% if project_scope %}
+### 1.3 工程范围
+{{ project_scope }}
+{% endif %}
+
+---
+
+## 第二章  设计规范、范围及原则
+
+### 2.1 设计依据
+（1）《中华人民共和国环境保护法》
+（2）《中华人民共和国水污染防治法》
+（3）《室外排水设计标准》GB 50014-2021
+（4）《城镇污水处理厂污染物排放标准》{{ discharge_standard }}
+（5）《污水排入城镇下水道水质标准》GB/T 31962-2015
+（6）《给水排水工程构筑物结构设计规范》GB 50069-2002
+（7）《工业企业设计卫生标准》GBZ 1-2010
+（8）《建筑给水排水设计标准》GB 50015-2019
+（9）《工业建筑防腐蚀设计标准》GB 50046-2018
+（10）《供配电系统设计规范》GB 50052-2009
+（11）《低压配电设计规范》GB 50054-2011
+（12）《建筑物防雷设计规范》GB 50057-2010
+（13）建设单位提供的设计要求及基础资料
+（14）同类工程的设计及运行经验
+
+### 2.2 设计范围
+本方案设计范围为污水处理站界区内的：
+- 污水处理工艺设计
+- 主要构筑物及设备选型
+- 电气及自控系统设计
+- 工程投资估算及运行成本分析
+
+### 2.3 设计原则
+（1）执行国家及地方相关环保法规、标准和规范
+（2）选用成熟可靠、运行稳定的处理工艺
+（3）充分考虑项目的经济性，合理控制建设投资和运行成本
+（4）设备选型考虑节能型产品，降低运行能耗
+（5）自动化程度高，便于操作管理和维护
+（6）总平面布置合理、紧凑，减少占地
+
+---
+
+## 第三章  设计参数条件
+
+### 3.1 进水水质
+
+| 序号 | 指标 | 单位 | 进水值 |
+|------|------|------|--------|
+{% for key, value in water_quality.items() %}
+| {{ loop.index }} | {{ key }} | {% if key in ('pH', '色度', '电导率') %}{% if key == 'pH' %}无量纲{% elif key == '色度' %}倍{% else %}μs/cm{% endif %}{% elif key in ('TDS', '全盐量') %}mg/L{% else %}mg/L{% endif %} | {{ value }} |
+{% endfor %}
+
+### 3.2 排放标准
+
+| 序号 | 指标 | 单位 | 排放限值 |
+|------|------|------|----------|
+{% for key, value in discharge_limits.items() %}
+| {{ loop.index }} | {{ key }} | mg/L | {{ value }} |
+{% endfor %}
+
+{% if water_analysis %}
+### 3.3 水质特征分析
+{% for item in water_analysis %}
+- {{ item }}
+{% endfor %}
+{% endif %}
+
+---
+
+## 第四章  污水处理方案
+
+### 4.1 工艺选择原则
+（1）根据进水水质特征和排放标准要求选择处理工艺
+（2）优先选用技术成熟、运行稳定的工艺路线
+（3）考虑运行维护的简便性和经济性
+（4）兼顾远期提标升级的可能性
+（5）尽量减少污泥产量，降低二次污染
+
+{% if routes %}
+### 4.2 处理工艺比选
+
+{% for route in routes %}
+#### {{ loop.index }}) {{ route.name }}（评分：{{ route.score }}/100）
+
+**工艺流程**：{{ ' → '.join(route.stages) }}
+
+**选择依据**：{{ route.rationale }}
+
+{% endfor %}
+{% endif %}
+
+### 4.3 污水处理工艺流程
+
+{% if flow_diagram %}
+```
+{{ flow_diagram }}
+```
+{% else %}
+```
+车间废水 → 格栅 → 调节池 → 初沉池 → 生化池 → 二沉池 → 深度处理 → 达标排放
+                                      ↓
+                                污泥浓缩池 → 压滤机 → 泥饼外运
+```
+{% endif %}
+
+### 4.4 各工段设计处理效果
+
+{% if treatment_effects %}
+| 处理单元 | 水量(m³/d) | {% for indicator in effect_indicators %}{{ indicator }}(mg/L) | {% endfor %}
+|----------|-----------|{% for _ in effect_indicators %}----------|{% endfor %}
+{% for unit in treatment_effects %}
+| **{{ unit.name }}** | {{ flow_rate }} | | | | |
+| 进水水质 | | {% for v in unit.influent %}{{ v }} | {% endfor %}
+| 出水水质 | | {% for v in unit.effluent %}{{ v }} | {% endfor %}
+| 去除效率 | | {% for v in unit.removal_rate %}{{ v }}% | {% endfor %}
+{% endfor %}
+| **排放要求** | | {% for v in discharge_values %}**{{ v }}** | {% endfor %}
+{% endif %}
+
+### 4.5 工艺特点
+{% if process_features %}
+{% for feature in process_features %}
+- {{ feature }}
+{% endfor %}
+{% endif %}
+
+---
+
+## 第五章  主要构筑物及设备
+
+### 5.1 主要构筑物设计
+
+{% for structure in structures %}
+#### {{ loop.index }}．{{ structure.name }}{% if structure.note %}（{{ structure.note }}）{% endif %}
+
+- 数　　量：{{ structure.quantity | default(1) }}{{ structure.qty_unit | default('座') }}
+- 结构形式：{{ structure.structure_type | default('钢砼结构') }}
+- 外形尺寸：{{ structure.dimensions | default('待定') }}
+{% if structure.effective_volume %}
+- 有效容积：{{ structure.effective_volume }} m³
+{% endif %}
+{% if structure.hrt %}
+- 停留时间：{{ structure.hrt }} h
+{% endif %}
+{% if structure.surface_load %}
+- 表面负荷：{{ structure.surface_load }} m³/(m²·h)
+{% endif %}
+
+{% if structure.equipment %}
+◇主要设备：
+{% for eq in structure.equipment %}
+{{ loop.index }}）{{ eq.name }}
+　　数　　量：{{ eq.quantity }}{{ eq.unit | default('台') }}{% if eq.standby %}（{{ eq.standby }}）{% endif %}
+　　型号规格：{{ eq.spec | default('待定') }}
+{% if eq.params %}
+　　技术参数：{{ eq.params }}
+{% endif %}
+{% if eq.manufacturer %}
+　　生产厂家：{{ eq.manufacturer }}
+{% endif %}
+{% endfor %}
+{% endif %}
+
+{% endfor %}
+
+### 5.2 污水处理构（建）筑物一览表
+
+| 序号 | 名称 | 规格 | 单位 | 数量 | 备注 |
+|------|------|------|------|------|------|
+{% for s in structures %}
+| {{ loop.index }} | {{ s.name }} | {{ s.dimensions | default('—') }} | {{ s.qty_unit | default('座') }} | {{ s.quantity | default(1) }} | {{ s.remark | default('') }} |
+{% endfor %}
+
+### 5.3 主要设备一览表
+
+| 序号 | 构筑物 | 名称 | 规格型号 | 单位 | 数量 | 备注 |
+|------|--------|------|----------|------|------|------|
+{% for eq in equipment %}
+| {{ loop.index }} | {{ eq.structure }} | {{ eq.name }} | {{ eq.spec | default('—') }} | {{ eq.unit | default('台') }} | {{ eq.quantity }} | {{ eq.remark | default('') }} |
+{% endfor %}
+
+---
+
+## 第六章  投资估算及运行费用
+
+### 6.1 估算依据
+（1）《江苏省建设工程工程量清单计价指引》
+（2）《江苏省建筑与装饰工程计价表》
+（3）《江苏省安装工程计价表》
+（4）《江苏省施工机械台班费用定额》
+（5）主要设备按厂商报价或市场询价
+（6）类似工程技术经济指标
+
+### 6.2 投资估算
+
+#### 6.2.1 设备部分
+
+{% if capex_equipment %}
+| 序号 | 名称 | 规格型号 | 单位 | 数量 | 单价(万元) | 总价(万元) | 备注 |
+|------|------|----------|------|------|-----------|-----------|------|
+{% for item in capex_equipment %}
+| {{ loop.index }} | {{ item.name }} | {{ item.spec | default('—') }} | {{ item.unit | default('台') }} | {{ item.quantity }} | {{ "%.2f"|format(item.unit_price / 10000) if item.unit_price > 0 else '—' }} | {{ "%.2f"|format(item.total_price / 10000) if item.total_price > 0 else '—' }} | {{ item.remark | default('') }} |
+{% endfor %}
+| | | | | **设备小计** | | **{{ "%.2f"|format(capex_subtotal / 10000) }}** |
+{% endif %}
+
+#### 6.2.2 其他部分
+
+| 序号 | 费用类别 | 金额(万元) | 备注 |
+|------|----------|-----------|------|
+{% for item in capex_other %}
+| {{ loop.index }} | {{ item.name }} | {{ "%.2f"|format(item.amount / 10000) }} | {{ item.remark | default('') }} |
+{% endfor %}
+
+#### 6.2.3 投资汇总
+
+| 序号 | 费用类别 | 金额(万元) |
+|------|----------|-----------|
+| 一 | 设备部分 | {{ "%.2f"|format(capex_subtotal / 10000) }} |
+{% for item in capex_other %}
+| {{ (loop.index + 1) | to_chinese }} | {{ item.name }} | {{ "%.2f"|format(item.amount / 10000) }} |
+{% endfor %}
+| **合计** | | **{{ "%.2f"|format(total_capex / 10000) }}** |
+
+> **总计：{{ total_capex_chinese }}（￥{{ "%.2f"|format(total_capex/10000) }}万元）**
+
+{% if opex_items %}
+### 6.3 运行成本
+
+| 序号 | 费用项目 | 单位成本(元/吨水) | 计算说明 |
+|------|----------|------------------|----------|
+{% for item in opex_items %}
+| {{ loop.index }} | {{ item.name }} | {{ "%.2f"|format(item.cost) }} | {{ item.calc_note | default('') }} |
+{% endfor %}
+| **合计** | | **{{ "%.2f"|format(opex_unit_total) }}** |
+{% endif %}
+
+---
+
+## 第七章  工程进度表
+
+| 进度(d) | {{ schedule_days | join(' | ') }} |
+|---------|{% for _ in schedule_days %}----|{% endfor %}
+{% for phase in schedule_phases %}
+| {{ phase.name }} | {{ phase.bars | join(' | ') }} |
+{% endfor %}
+
+总工期：**{{ total_duration }}天**
+
+---
+
+## 第八章  电气设计
+
+### 8.1 设计范围
+污水处理站界区内的动力配电、照明、防雷接地系统设计。
+
+### 8.2 电及负荷等级
+本工程用电负荷按三级负荷设计，采用单电源供电。
+
+### 8.3 线路敷设方式
+动力电缆采用电缆沟或穿管敷设，控制电缆采用桥架敷设。
+
+### 8.4 用电负荷一览表
+
+| 序号 | 设备名称 | 装机功率(kw) | 常用(台) | 备用(台) | 工作时间(h/d) | 使用功率(kw) |
+|------|----------|-------------|----------|----------|--------------|-------------|
+{% for load in electrical_loads %}
+| {{ loop.index }} | {{ load.name }} | {{ load.installed_power }} | {{ load.duty }} | {{ load.standby }} | {{ load.hours_per_day }} | {{ load.used_power }} |
+{% endfor %}
+| **小计** | | | | | | **{{ total_power_usage }}** |
+
+{% if electrical_notes %}
+{% for note in electrical_notes %}
+{{ note }}
+{% endfor %}
+{% endif %}
+
+---
+
+## 第九章  自控系统设计
+
+### 9.1 设计范围
+污水处理站PLC自动控制系统、在线监测仪表及上位机监控系统。
+
+### 9.2 设计内容
+- 调节池液位自动控制（液位计 → PLC → 提升泵启停）
+- 生化池溶解氧自动控制（DO仪 → PLC → 鼓风机变频调节）
+- 加药系统联动控制（流量计 → PLC → 计量泵变频调节）
+- 污泥回流自动控制（流量计 → PLC → 回流泵调节）
+- 主要设备运行状态及故障报警信号上传至中控室
+
+{% if instruments %}
+### 9.3 主要仪表清单
+
+| 序号 | 名称 | 规格型号 | 单位 | 数量 | 安装位置 |
+|------|------|----------|------|------|----------|
+{% for inst in instruments %}
+| {{ loop.index }} | {{ inst.name }} | {{ inst.spec | default('—') }} | {{ inst.unit | default('台') }} | {{ inst.quantity }} | {{ inst.location }} |
+{% endfor %}
+{% endif %}
+
+---
+
+## 第十章  安全卫生及节能
+
+### 10.1 施工和日常维护环境保护
+- 施工期间严格管理噪声和扬尘
+- 废弃包装材料分类回收
+
+### 10.2 安全卫生
+- 各构筑物设置安全护栏和警示标识
+- 操作人员配备必要的劳动防护用品
+- 地下池体检修时须执行有限空间作业规范
+
+### 10.3 安全用电
+- 所有电气设备可靠接地
+- 移动设备配置漏电保护器
+- 电缆敷设远离水池和药剂储存区
+
+### 10.4 节能
+- 选用高效节能型水泵和风机（一级能效）
+- 变频调节优化运行参数，降低电耗
+- 优化水力流程，充分利用重力流减少提升能耗
+- 合理选择曝气系统，提高氧转移效率
+
+---
+
+## 第十一章  防腐防火设计
+
+### 11.1 设备防腐
+- 碳钢设备：环氧富锌底漆+环氧云铁中间漆+聚氨酯面漆
+- 不锈钢设备：酸洗钝化处理
+- 水池内壁：五层防腐处理（环氧树脂玻璃钢）
+- 走道平台：热浸镀锌+面漆
+
+### 11.2 防火设计
+- 药品储存区按《建筑设计防火规范》要求配置消防器材
+- 电气控制柜室配置灭火器
+- 主要通道保持畅通，设置应急照明和疏散指示
+
+---
+
+## 第十二章  人员培训
+
+### 12.1 培训内容
+- 污水处理工艺流程
+- 各单元操作方法和注意事项
+- 设备日常维护保养
+- 水质指标检测方法
+- 常见故障判断及应急处理
+
+### 12.2 培训目标
+操作人员能够独立完成污水处理站的日常运行操作和基本维护。
+
+---
+
+## 第十三章  售后服务
+
+1. **质保期**：设备质保期1年，自竣工验收合格之日起计算
+2. **技术支持**：质保期内免费提供技术咨询和故障排除指导
+3. **响应时间**：接到用户通知后24小时内响应，48小时内到达现场
+4. **设备维修**：质保期内非人为损坏免费维修或更换
+5. **备品备件**：提供易损件和备品备件清单及采购渠道
+6. **回访制度**：质保期内每季度回访一次，质保期后每半年回访一次
+
+---
+
+## 附录
+
+### 附录一：主要设计规范及标准
+{% for doc in design_docs %}
+- {{ doc }}
+{% endfor %}
+
+### 附录二：业绩一览表
+
+| 序号 | 项目名称 | 项目规模 | 排放标准 |
+|------|----------|----------|----------|
+{% for ref in references %}
+| {{ loop.index }} | {{ ref.name }} | {{ ref.scale }} | {{ ref.standard }} |
+{% endfor %}
